@@ -1,0 +1,2905 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tra cứu văn bản - Chi bộ Văn phòng</title>
+  <!-- Supabase JS SDK v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --red-dark: #8e1111;
+      --red-main: #b71c1c;
+      --red-light: #d32f2f;
+      --gold: #fbc02d;
+      --gold-soft: #fff8e1;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--red-dark) 0%, var(--red-main) 65%, #c62828 100%);
+      color: #fff;
+      border-bottom: 4px solid var(--gold);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+    }
+
+    /* Logo cờ Đảng hình chữ nhật đúng tỷ lệ 3:2 (rộng : cao = 3 : 2) */
+    .logo-box {
+      width: 84px;
+      height: 56px;
+      border-radius: 4px;
+      background: #da251d;
+      border: 2px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .logo-placeholder {
+      font-size: 28px;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .titles {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .title-line1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #fff;
+    }
+
+    .title-line2 {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .title-app {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #ffebee;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: #4a2c00;
+    }
+    .btn-gold:hover { background: #ffca28; transform: translateY(-1px); }
+
+    .btn-outline-light {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.4);
+    }
+    .btn-outline-light:hover { background: rgba(255,255,255,0.24); }
+
+    .btn-primary {
+      background: var(--red-main);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--red-dark); }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: #d1d5db; }
+
+    .btn-danger {
+      background: #dc2626;
+      color: #fff;
+    }
+    .btn-danger:hover { background: #b91c1c; }
+
+    .btn-sm { padding: 6px 10px; font-size: 0.84rem; }
+
+    /* Main Layout */
+    main {
+      max-width: 1200px;
+      width: 100%;
+      margin: 24px auto;
+      padding: 0 20px;
+      flex: 1;
+    }
+
+    /* Search & Summary Bar */
+    .search-bar-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: min(100%, 220px);
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--red-main);
+      box-shadow: 0 0 0 3px rgba(183, 28, 28, 0.12);
+    }
+
+    /* Read Stats Bar */
+    .search-stats-strip {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-left: 4px solid var(--gold);
+    }
+
+    .search-stats-metrics {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+
+    .metric-pill {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      color: var(--text);
+    }
+
+    .metric-pill strong {
+      color: var(--red-dark);
+    }
+
+    .db-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .db-status-badge.online {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #a7f3d0;
+    }
+    .db-status-badge.local {
+      background: #fff8e1;
+      color: #8a5a00;
+      border-color: #f7d97e;
+    }
+
+    .keyword-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .keyword-chip {
+      background: var(--gold-soft);
+      color: #8a5a00;
+      border: 1px solid #f7d97e;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .keyword-chip:hover {
+      background: #ffecb3;
+    }
+
+    .stats-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--red-dark);
+    }
+
+    /* Banner Grid */
+    .banner-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .banner-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--red-main);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .banner-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .banner-card.active {
+      background: linear-gradient(180deg, #fff5f5 0%, #ffffff 100%);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px var(--red-main), var(--shadow);
+    }
+
+    .banner-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--red-dark);
+    }
+
+    .banner-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--red-main);
+      color: #fff;
+    }
+
+    .badge-gold {
+      background: var(--gold-soft);
+      color: #8a5a00;
+      border: 1px solid #f7d97e;
+    }
+
+    /* Stats / Time Section */
+    .months-section {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    .months-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stats-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .stats-tab-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .stats-tab-btn.active {
+      background: var(--red-main);
+      color: #fff;
+      border-color: var(--red-dark);
+    }
+
+    .months-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    .quarters-grid, .years-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+      gap: 12px;
+    }
+
+    .month-btn {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .month-btn:hover {
+      border-color: var(--red-main);
+      background: #fff5f5;
+    }
+
+    .month-btn.active {
+      background: var(--red-main);
+      color: #fff;
+      border-color: var(--red-dark);
+    }
+
+    .month-btn .m-name { font-weight: 700; font-size: 0.94rem; display: block; }
+    .month-btn .m-count { font-size: 0.82rem; opacity: 0.88; margin-top: 3px; display: block; }
+
+    /* Content Card & Table */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--red-dark);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+
+    th, td {
+      padding: 12px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #374151;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover { background: #fdfdfd; }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+    }
+
+    .mobile-pdf-notice {
+      background: #fff8e1;
+      border: 1px solid #f7d97e;
+      color: #7c4a00;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+    }
+
+    /* Tabs in Admin */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 10px 16px;
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      margin-bottom: -2px;
+    }
+
+    .tab-btn.active {
+      color: var(--red-main);
+      border-bottom-color: var(--red-main);
+    }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      gap: 14px;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .form-group label { font-size: 0.9rem; font-weight: 600; color: #374151; }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.93rem;
+      font-family: inherit;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: var(--red-main);
+      box-shadow: 0 0 0 3px rgba(183, 28, 28, 0.12);
+    }
+
+    .compress-info {
+      font-size: 0.82rem;
+      color: #065f46;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-top: 2px;
+    }
+
+    .code-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      overflow-x: auto;
+      white-space: pre;
+      margin-top: 8px;
+    }
+
+    .autosave-badge {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      transition: all 0.2s ease;
+    }
+    .autosave-badge.saving {
+      background: #fff8e1;
+      border-color: #f7d97e;
+      color: #8a5a00;
+    }
+    .autosave-badge.saved {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+    .autosave-badge.draft {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1e40af;
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .password-wrap input { width: 100%; padding-right: 42px; }
+    .toggle-pw {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: var(--radius);
+      max-width: 960px;
+      width: 100%;
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-sm { max-width: 420px; }
+
+    .modal-header {
+      padding: 14px 20px;
+      background: var(--red-main);
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+
+    .preview-frame {
+      width: 100%;
+      height: 66vh;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .preview-img {
+      max-width: 100%;
+      max-height: 66vh;
+      display: block;
+      margin: 0 auto;
+      border-radius: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #1f2937;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      font-size: 0.92rem;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .hidden { display: none !important; }
+
+    footer {
+      text-align: center;
+      padding: 16px 20px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border);
+      background: #fff;
+      margin-top: auto;
+    }
+
+    @media (max-width: 640px) {
+      .header-inner { padding: 12px 14px; gap: 10px; }
+      .title-line1 { font-size: 0.88rem; }
+      .title-line2 { font-size: 0.86rem; }
+      .title-app { font-size: 0.82rem; }
+      .logo-box { width: 69px; height: 46px; }
+      main { margin: 14px auto; padding: 0 12px; }
+      .card, .search-bar-card, .months-section { padding: 14px; }
+      .modal-backdrop { padding: 10px; }
+      .modal { max-height: 92dvh; }
+      .modal-header { padding: 12px 14px; }
+      .modal-body { padding: 14px; }
+      .preview-frame { height: 56vh; }
+      .header-actions { width: 100%; justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-inner">
+      <div class="brand" onclick="showHomeView()" title="Về trang chủ">
+        <div class="logo-box" id="headerLogoBox">
+          <span class="logo-placeholder">★</span>
+        </div>
+        <div class="titles">
+          <div class="title-line1">ĐẢNG BỘ TRUNG TÂM HỖ TRỢ THANH THIẾU NHI VIỆT NAM</div>
+          <div class="title-line2" id="headerTitleLine2">Chi bộ Văn phòng</div>
+          <div class="title-app" id="headerTitleLine3">Ứng dụng tra cứu văn bản Chi bộ đã triển khai năm 2027</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-outline-light" id="btnHome" onclick="showHomeView()">Trang chủ</button>
+        <button class="btn btn-gold" id="btnAdmin" onclick="openAdminOrLogin()">Quản trị</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME VIEW -->
+    <section id="homeView">
+      <!-- Search Bar -->
+      <div class="search-bar-card">
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="Tìm kiếm theo số hiệu, trích yếu nội dung hoặc tên file..."
+          oninput="handleSearchInput()"
+        />
+        <select id="yearFilter" class="search-input" style="max-width: 150px;" onchange="renderAll()">
+          <option value="all">Tất cả năm</option>
+        </select>
+        <button class="btn btn-secondary" onclick="resetFilters()">Hiển thị tất cả</button>
+      </div>
+
+      <!-- Read Stats Strip -->
+      <div class="search-stats-strip" id="readStatsStrip">
+        <div class="search-stats-metrics">
+          <span class="metric-pill">Tổng lượt đọc: <strong id="statTotalReads">0</strong></span>
+          <span class="metric-pill">Hôm nay: <strong id="statTodayReads">0</strong></span>
+          <span class="metric-pill">Tháng này: <strong id="statMonthReads">0</strong></span>
+          <span class="db-status-badge local" id="dbStatusBadge">● Cục bộ (IndexedDB)</span>
+        </div>
+        <div class="keyword-chips" id="topReadDocsBar"></div>
+      </div>
+
+      <!-- 4 Main Banners (no icons inside) -->
+      <div class="banner-grid" id="bannerGrid"></div>
+
+      <!-- Stats Panel (Tháng, Quý, Năm - shown when "Thời gian triển khai" is clicked) -->
+      <div class="months-section hidden" id="monthsSection">
+        <div class="months-header">
+          <div class="card-title">Thống kê số lượng văn bản đã triển khai</div>
+          <button class="btn btn-secondary btn-sm" onclick="clearTimePeriodFilter()">Tất cả thời gian</button>
+        </div>
+        <div class="stats-tabs">
+          <button class="stats-tab-btn active" id="statsTabMonth" onclick="switchStatsMode('month')">Theo tháng (T1 – T12)</button>
+          <button class="stats-tab-btn" id="statsTabQuarter" onclick="switchStatsMode('quarter')">Theo quý (Q1 – Q4)</button>
+          <button class="stats-tab-btn" id="statsTabYear" onclick="switchStatsMode('year')">Theo năm (2026 – 2030)</button>
+        </div>
+        <div class="months-grid" id="monthsGrid"></div>
+      </div>
+
+      <!-- Document List -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="listTitle">Tất cả văn bản đã triển khai</div>
+            <div style="font-size: 0.86rem; color: var(--muted);" id="listSubtitle"></div>
+          </div>
+          <span class="badge" id="listCountBadge">0 văn bản</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 50px;">STT</th>
+                <th style="width: 145px;">Số / Ký hiệu</th>
+                <th>Trích yếu nội dung</th>
+                <th style="width: 210px;">Chuyên mục</th>
+                <th style="width: 120px;">Ngày triển khai</th>
+                <th style="width: 150px;">Tệp đính kèm</th>
+                <th style="width: 170px; text-align: center;">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="docTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <section id="adminView" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Trang Quản trị Hệ thống</div>
+            <div style="font-size: 0.86rem; color: var(--muted);">Cập nhật văn bản, tiêu đề trang web & ghi chú, tiêu đề banner, logo đơn vị, thống kê đọc tài liệu, kết nối Supabase và quản lý mật khẩu</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="showHomeView()">← Về trang tra cứu</button>
+            <button class="btn btn-danger btn-sm" onclick="logoutAdmin()">Đăng xuất</button>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchAdminTab('docs', this)">Quản lý văn bản</button>
+          <button class="tab-btn" onclick="switchAdminTab('stats', this)">Thống kê đọc tài liệu</button>
+          <button class="tab-btn" onclick="switchAdminTab('site', this)">Tiêu đề & Ghi chú</button>
+          <button class="tab-btn" onclick="switchAdminTab('banners', this)">Tiêu đề Banner</button>
+          <button class="tab-btn" onclick="switchAdminTab('logo', this)">Cập nhật Logo</button>
+          <button class="tab-btn" onclick="switchAdminTab('supabase', this)">Kết nối Supabase</button>
+          <button class="tab-btn" onclick="switchAdminTab('password', this)">Đổi mật khẩu</button>
+        </div>
+
+        <!-- Tab: Documents -->
+        <div id="tab-docs">
+          <form id="docForm" onsubmit="saveDocument(event)" style="background:#f9fafb; padding:16px; border-radius:10px; border:1px solid var(--border); margin-bottom:20px;">
+            <input type="hidden" id="editDocId" />
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+              <div style="font-weight:700; color:var(--red-dark);" id="formModeTitle">Thêm mới văn bản</div>
+              <span id="autoSaveStatus" class="autosave-badge hidden"></span>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Chuyên mục *</label>
+                <select id="docCategory" required onchange="scheduleAutoSave()">
+                  <option value="chi-thi">Chỉ thị, Nghị quyết</option>
+                  <option value="quy-dinh-quyet-dinh">Quy định, Quyết định</option>
+                  <option value="chuong-trinh">Chương trình hành động, Kế hoạch</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Số / Ký hiệu *</label>
+                <input type="text" id="docCode" placeholder="VD: 12-NQ/CB" required oninput="scheduleAutoSave()" />
+              </div>
+              <div class="form-group">
+                <label>Ngày triển khai *</label>
+                <input type="date" id="docDate" required onchange="scheduleAutoSave()" />
+              </div>
+              <div class="form-group">
+                <label>Tệp đính kèm (tự động nén tối đa trước khi lưu)</label>
+                <input type="file" id="docFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.gif,.jpg,.jpeg,.png" onchange="previewCompressionInfo()" />
+                <div id="compressStatus" class="compress-info hidden"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Trích yếu nội dung *</label>
+              <textarea id="docTitle" rows="2" placeholder="Nhập trích yếu ngắn gọn nội dung văn bản..." required oninput="scheduleAutoSave()"></textarea>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button type="submit" class="btn btn-primary" id="btnSaveDoc">Lưu văn bản</button>
+              <button type="button" class="btn btn-secondary" onclick="resetDocForm()">Làm mới</button>
+            </div>
+          </form>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:45px;">STT</th>
+                  <th style="width:130px;">Số / Ký hiệu</th>
+                  <th>Trích yếu</th>
+                  <th style="width:200px;">Chuyên mục</th>
+                  <th style="width:110px;">Ngày</th>
+                  <th style="width:160px;">Tệp</th>
+                  <th style="width:200px; text-align:center;">Quản lý</th>
+                </tr>
+              </thead>
+              <tbody id="adminDocTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab: Read Stats -->
+        <div id="tab-stats" class="hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <div style="font-weight:700; color:var(--red-dark);">Thống kê chi tiết số lượt đọc tài liệu</div>
+            <button class="btn btn-danger btn-sm" onclick="resetReadStats()">Đặt lại thống kê lượt đọc</button>
+          </div>
+
+          <div class="stats-kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Tổng lượt đọc</div>
+              <div class="kpi-value" id="adminKpiTotal">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Lượt đọc hôm nay</div>
+              <div class="kpi-value" id="adminKpiToday">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Lượt đọc tháng này</div>
+              <div class="kpi-value" id="adminKpiMonth">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Tài liệu đã đọc</div>
+              <div class="kpi-value" id="adminKpiDocs">0</div>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:55px;">STT</th>
+                    <th style="width:130px;">Số / Ký hiệu</th>
+                    <th>Tài liệu</th>
+                    <th style="width:110px; text-align:right;">Số lượt đọc</th>
+                  </tr>
+                </thead>
+                <tbody id="adminDocReadStatsBody"></tbody>
+              </table>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:55px;">STT</th>
+                    <th>Ngày đọc</th>
+                    <th style="width:120px; text-align:right;">Số lượt đọc</th>
+                  </tr>
+                </thead>
+                <tbody id="adminDailyReadStatsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Site Titles & Footnote -->
+        <div id="tab-site" class="hidden">
+          <form onsubmit="saveSiteInfo(event)" style="max-width:640px;">
+            <div style="font-weight:700; color:var(--red-dark); margin-bottom:12px;">Thay đổi tiêu đề trang web (dòng 2, dòng 3) và ghi chú chân trang (footnote)</div>
+            <div class="form-group">
+              <label>Tiêu đề dòng thứ 2 (Mặc định: Chi bộ Văn phòng)</label>
+              <input type="text" id="siteTitleLine2Input" required />
+            </div>
+            <div class="form-group">
+              <label>Tiêu đề dòng thứ 3 (Mặc định: Ứng dụng tra cứu văn bản Chi bộ đã triển khai năm 2027)</label>
+              <input type="text" id="siteTitleLine3Input" required />
+            </div>
+            <div class="form-group">
+              <label>Ghi chú tại chân trang / Footnote</label>
+              <textarea id="siteFootnoteInput" rows="2" required></textarea>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+              <button type="button" class="btn btn-secondary" onclick="resetSiteInfo()">Khôi phục mặc định</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tab: Banner Titles -->
+        <div id="tab-banners" class="hidden">
+          <form onsubmit="saveBannerTitles(event)" style="max-width:560px;">
+            <div style="font-weight:700; color:var(--red-dark); margin-bottom:12px;">Thay đổi tiêu đề các banner trên trang chủ</div>
+            <div class="form-group">
+              <label>Banner 1 (Mặc định: Chỉ thị, Nghị quyết)</label>
+              <input type="text" id="bannerName-chi-thi" required />
+            </div>
+            <div class="form-group">
+              <label>Banner 2 (Mặc định: Quy định, Quyết định)</label>
+              <input type="text" id="bannerName-quy-dinh-quyet-dinh" required />
+            </div>
+            <div class="form-group">
+              <label>Banner 3 (Mặc định: Chương trình hành động, Kế hoạch)</label>
+              <input type="text" id="bannerName-chuong-trinh" required />
+            </div>
+            <div class="form-group">
+              <label>Banner 4 (Mặc định: Thời gian triển khai)</label>
+              <input type="text" id="bannerName-thoi-gian" required />
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button type="submit" class="btn btn-primary">Lưu tiêu đề Banner</button>
+              <button type="button" class="btn btn-secondary" onclick="resetBannerTitles()">Khôi phục mặc định</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tab: Logo -->
+        <div id="tab-logo" class="hidden">
+          <div style="max-width:520px;">
+            <div class="form-group">
+              <label>Logo cờ Đảng hiện tại (tỷ lệ chữ nhật 3:2)</label>
+              <div style="display:flex; align-items:center; gap:16px; margin-top:4px;">
+                <div class="logo-box" style="width:120px; height:80px;" id="adminLogoPreview">
+                  <span class="logo-placeholder" style="font-size:36px;">★</span>
+                </div>
+                <div style="font-size:0.88rem; color:var(--muted);">
+                  Hỗ trợ định dạng: PNG, JPG, GIF. Nên chọn ảnh cờ Đảng hình chữ nhật theo tỷ lệ 3:2 để hiển thị đẹp nhất trên thanh tiêu đề.
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Chọn ảnh Logo mới (tự động lưu ngay khi chọn)</label>
+              <input type="file" id="logoFileInput" accept=".png,.jpg,.jpeg,.gif" onchange="updateLogo()" />
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button class="btn btn-primary" onclick="updateLogo()">Cập nhật Logo</button>
+              <button class="btn btn-secondary" onclick="resetLogo()">Khôi phục mặc định</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Supabase Connection -->
+        <div id="tab-supabase" class="hidden">
+          <div style="max-width:740px;">
+            <div style="font-weight:700; color:var(--red-dark); margin-bottom:8px;">Cấu hình kết nối Supabase (Database & Storage)</div>
+            <p style="font-size:0.88rem; color:var(--muted); margin-bottom:14px;">
+              Nhập <strong>Project URL</strong> và <strong>Anon Public Key</strong> từ trang quản trị Supabase (<em>Project Settings → API</em>). Nếu chưa cấu hình, ứng dụng sẽ tự động hoạt động ở chế độ lưu cục bộ (IndexedDB).
+            </p>
+            <form onsubmit="saveSupabaseConfig(event)">
+              <div class="form-group">
+                <label>Supabase Project URL</label>
+                <input type="url" id="sbUrlInput" placeholder="https://xxxxxxxxxxxx.supabase.co" />
+              </div>
+              <div class="form-group">
+                <label>Supabase Anon Public Key</label>
+                <input type="text" id="sbKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />
+              </div>
+              <div class="form-group">
+                <label>Tên Storage Bucket lưu tệp đính kèm</label>
+                <input type="text" id="sbBucketInput" placeholder="van-ban" value="van-ban" />
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+                <button type="submit" class="btn btn-primary">Lưu & Kết nối Supabase</button>
+                <button type="button" class="btn btn-secondary" onclick="syncLocalToSupabase()">Đồng bộ dữ liệu cục bộ lên Supabase</button>
+                <button type="button" class="btn btn-danger" onclick="disconnectSupabase()">Ngắt kết nối (dùng cục bộ)</button>
+              </div>
+            </form>
+
+            <div style="background:#f9fafb; border:1px solid var(--border); border-radius:10px; padding:14px; font-size:0.86rem;">
+              <div style="font-weight:700; color:var(--text); margin-bottom:6px;">SQL khởi tạo bảng trên Supabase (SQL Editor):</div>
+              <div class="code-box">-- 1. Bảng lưu văn bản
+create table if not exists public.documents (
+  id bigint generated by default as identity primary key,
+  code text not null default '',
+  title text not null default '',
+  category text not null default 'chi-thi',
+  date text not null default '',
+  file_name text default '',
+  file_type text default '',
+  file_path text default '',
+  file_url text default '',
+  is_compressed boolean default false,
+  original_size bigint default 0,
+  compressed_size bigint default 0,
+  created_at timestamptz default now()
+);
+
+-- 2. Bảng lưu cấu hình & thống kê
+create table if not exists public.settings (
+  key text primary key,
+  value jsonb
+);
+
+-- 3. Bật RLS & cho phép truy cập public (điều chỉnh lại nếu cần)
+alter table public.documents enable row level security;
+alter table public.settings enable row level security;
+create policy "Public access documents" on public.documents for all using (true) with check (true);
+create policy "Public access settings" on public.settings for all using (true) with check (true);
+
+-- 4. Tạo Storage Bucket tên: van-ban (chế độ Public)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Password -->
+        <div id="tab-password" class="hidden">
+          <form onsubmit="changePassword(event)" style="max-width:420px;">
+            <div class="form-group">
+              <label>Mật khẩu hiện tại</label>
+              <div class="password-wrap">
+                <input type="password" id="oldPassword" required />
+                <button type="button" class="toggle-pw" onclick="togglePw('oldPassword', this)">👁</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Mật khẩu mới</label>
+              <div class="password-wrap">
+                <input type="password" id="newPassword" minlength="4" required />
+                <button type="button" class="toggle-pw" onclick="togglePw('newPassword', this)">👁</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Xác nhận mật khẩu mới</label>
+              <div class="password-wrap">
+                <input type="password" id="confirmPassword" minlength="4" required />
+                <button type="button" class="toggle-pw" onclick="togglePw('confirmPassword', this)">👁</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Lưu mật khẩu mới</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- LOGIN MODAL -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <strong>Đăng nhập Quản trị</strong>
+        <button class="btn btn-sm btn-outline-light" onclick="closeModal('loginModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label>Mật khẩu quản trị viên</label>
+            <div class="password-wrap">
+              <input type="password" id="loginPassword" placeholder="Nhập mật khẩu..." required autofocus />
+              <button type="button" class="toggle-pw" onclick="togglePw('loginPassword', this)">👁</button>
+            </div>
+            <div style="font-size:0.8rem; color:var(--muted);">Mật khẩu đã được ẩn để bảo mật (có thể đổi trong trang Quản trị).</div>
+          </div>
+          <div id="loginError" style="color:#dc2626; font-size:0.86rem; margin-bottom:10px;" class="hidden"></div>
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('loginModal')">Hủy</button>
+            <button type="submit" class="btn btn-primary">Đăng nhập</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILE PREVIEW MODAL -->
+  <div class="modal-backdrop" id="previewModal">
+    <div class="modal">
+      <div class="modal-header">
+        <strong id="previewTitle" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Xem tài liệu</strong>
+        <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+          <button class="btn btn-sm btn-gold" id="previewDownloadBtn" onclick="downloadCurrentPreview()">Tải về</button>
+          <button class="btn btn-sm btn-outline-light" onclick="closePreviewModal()">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="previewBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <footer id="siteFooter">
+    © 2026 Chi bộ Văn phòng. Created by Nguyễn Thanh Hảo
+  </footer>
+
+  <script>
+    /* ==================== CẤU HÌNH SUPABASE ====================
+     * Bạn có thể điền trực tiếp URL và ANON KEY bên dưới,
+     * HOẶC cấu hình ngay trong giao diện Quản trị → tab "Kết nối Supabase".
+     */
+    const SUPABASE_URL = 'https://tsrhoymwhysqodoyouyi.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_utKk6hVEPuCO5uq12E2ZKg_BT5skzU1';
+    const SUPABASE_BUCKET = 'van-ban';
+
+    const DEFAULT_SUPABASE_URL = SUPABASE_URL;
+    const DEFAULT_SUPABASE_ANON_KEY = SUPABASE_ANON_KEY;
+    const DEFAULT_SUPABASE_BUCKET = SUPABASE_BUCKET;
+
+    const LS_SB_URL = 'cbvp_supabase_url';
+    const LS_SB_KEY = 'cbvp_supabase_anon_key';
+    const LS_SB_BUCKET = 'cbvp_supabase_bucket';
+
+    let supabaseClient = null;
+    let useSupabase = false;
+    let sbBucketName = DEFAULT_SUPABASE_BUCKET;
+
+    function getSupabaseConfig() {
+      const url = (localStorage.getItem(LS_SB_URL) || DEFAULT_SUPABASE_URL || '').trim();
+      const key = (localStorage.getItem(LS_SB_KEY) || DEFAULT_SUPABASE_ANON_KEY || '').trim();
+      const bucket = (localStorage.getItem(LS_SB_BUCKET) || DEFAULT_SUPABASE_BUCKET || 'van-ban').trim();
+      return { url, key, bucket };
+    }
+
+    function updateDbStatusBadge() {
+      const badge = document.getElementById('dbStatusBadge');
+      if (!badge) return;
+      if (useSupabase) {
+        badge.className = 'db-status-badge online';
+        badge.textContent = '● Đã kết nối Supabase';
+      } else {
+        badge.className = 'db-status-badge local';
+        badge.textContent = '● Cục bộ (IndexedDB)';
+      }
+    }
+
+    async function initSupabaseClient() {
+      const { url, key, bucket } = getSupabaseConfig();
+      sbBucketName = bucket || 'van-ban';
+
+      const inpUrl = document.getElementById('sbUrlInput');
+      const inpKey = document.getElementById('sbKeyInput');
+      const inpBucket = document.getElementById('sbBucketInput');
+      if (inpUrl) inpUrl.value = url;
+      if (inpKey) inpKey.value = key;
+      if (inpBucket) inpBucket.value = sbBucketName;
+
+      const isPlaceholder = url.includes('your-project-ref') || key.endsWith('...');
+      if (!url || !key || isPlaceholder || typeof window.supabase === 'undefined') {
+        supabaseClient = null;
+        useSupabase = false;
+        updateDbStatusBadge();
+        return false;
+      }
+
+      try {
+        supabaseClient = window.supabase.createClient(url, key);
+        const { error } = await supabaseClient.from('settings').select('key').limit(1);
+        if (error) {
+          console.warn('Không thể kết nối Supabase:', error.message);
+          useSupabase = false;
+          updateDbStatusBadge();
+          return false;
+        }
+        useSupabase = true;
+        updateDbStatusBadge();
+        return true;
+      } catch (err) {
+        console.warn('Lỗi khởi tạo Supabase:', err);
+        supabaseClient = null;
+        useSupabase = false;
+        updateDbStatusBadge();
+        return false;
+      }
+    }
+
+    async function saveSupabaseConfig(e) {
+      e.preventDefault();
+      const url = document.getElementById('sbUrlInput').value.trim();
+      const key = document.getElementById('sbKeyInput').value.trim();
+      const bucket = document.getElementById('sbBucketInput').value.trim() || 'van-ban';
+
+      if (!url || !key) {
+        showToast('Vui lòng nhập đầy đủ URL và Anon Key của Supabase!');
+        return;
+      }
+
+      localStorage.setItem(LS_SB_URL, url);
+      localStorage.setItem(LS_SB_KEY, key);
+      localStorage.setItem(LS_SB_BUCKET, bucket);
+
+      showToast('Đang kiểm tra kết nối Supabase...');
+      const ok = await initSupabaseClient();
+      if (ok) {
+        await loadSiteInfo();
+        await loadBannerTitles();
+        await loadLogo();
+        await loadReadStats();
+        await reloadDocuments();
+        showToast('Kết nối Supabase thành công!');
+      } else {
+        showToast('Không thể kết nối Supabase. Vui lòng kiểm tra URL, Key và các bảng SQL.');
+      }
+    }
+
+    async function disconnectSupabase() {
+      if (!confirm('Ngắt kết nối Supabase và quay về chế độ lưu cục bộ (IndexedDB)?')) return;
+      localStorage.removeItem(LS_SB_URL);
+      localStorage.removeItem(LS_SB_KEY);
+      supabaseClient = null;
+      useSupabase = false;
+      updateDbStatusBadge();
+      await loadSiteInfo();
+      await loadBannerTitles();
+      await loadLogo();
+      await loadReadStats();
+      await reloadDocuments();
+      showToast('Đã ngắt kết nối Supabase. Đang dùng dữ liệu cục bộ.');
+    }
+
+    function mapDocFromSupabase(row) {
+      return {
+        id: row.id,
+        code: row.code || '',
+        title: row.title || '',
+        category: row.category || 'chi-thi',
+        date: row.date || '',
+        fileName: row.file_name || '',
+        fileType: row.file_type || '',
+        filePath: row.file_path || '',
+        fileUrl: row.file_url || '',
+        fileData: null,
+        isCompressed: Boolean(row.is_compressed),
+        originalSize: Number(row.original_size) || 0,
+        compressedSize: Number(row.compressed_size) || 0
+      };
+    }
+
+    async function uploadFileToSupabaseStorage(blob, fileName) {
+      const safeName = (fileName || 'tai-lieu')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9._-]/g, '_');
+      const filePath = `${Date.now()}_${safeName}`;
+      const { error: uploadError } = await supabaseClient.storage
+        .from(sbBucketName)
+        .upload(filePath, blob, { upsert: true, contentType: blob.type || 'application/octet-stream' });
+
+      if (uploadError) throw uploadError;
+
+      const { data: pubData } = supabaseClient.storage
+        .from(sbBucketName)
+        .getPublicUrl(filePath);
+
+      return { filePath, fileUrl: pubData ? pubData.publicUrl : '' };
+    }
+
+    async function syncLocalToSupabase() {
+      if (!useSupabase) {
+        showToast('Vui lòng kết nối Supabase thành công trước khi đồng bộ!');
+        return;
+      }
+      if (!confirm('Đồng bộ toàn bộ văn bản từ IndexedDB cục bộ lên Supabase?')) return;
+
+      const localDocs = await dbGetAll(STORE_DOCS);
+      let count = 0;
+      for (const doc of localDocs) {
+        let filePath = '';
+        let fileUrl = '';
+        if (doc.fileData) {
+          try {
+            const up = await uploadFileToSupabaseStorage(doc.fileData, doc.fileName);
+            filePath = up.filePath;
+            fileUrl = up.fileUrl;
+          } catch (err) {
+            console.warn('Lỗi upload file khi đồng bộ:', doc.fileName, err);
+          }
+        }
+        const { error } = await supabaseClient.from('documents').insert({
+          code: doc.code || '',
+          title: doc.title || '',
+          category: doc.category || 'chi-thi',
+          date: doc.date || '',
+          file_name: doc.fileName || '',
+          file_type: doc.fileType || '',
+          file_path: filePath,
+          file_url: fileUrl,
+          is_compressed: Boolean(doc.isCompressed),
+          original_size: Number(doc.originalSize) || 0,
+          compressed_size: Number(doc.compressedSize) || 0
+        });
+        if (!error) count++;
+      }
+      await reloadDocuments();
+      showToast(`Đã đồng bộ ${count}/${localDocs.length} văn bản lên Supabase!`);
+    }
+    /* ==================== END CẤU HÌNH SUPABASE ==================== */
+
+    const DB_NAME = 'ChiBoVanPhongDocDB';
+    const DB_VERSION = 1;
+    const STORE_DOCS = 'documents';
+    const STORE_SETTINGS = 'settings';
+    const PRESET_YEARS = ['2026', '2027', '2028', '2029', '2030'];
+
+    const DEFAULT_SITE_INFO = {
+      line2: 'Chi bộ Văn phòng',
+      line3: 'Ứng dụng tra cứu văn bản Chi bộ đã triển khai năm 2027',
+      footnote: '© 2026 Đảng bộ Trung tâm Hỗ trợ Thanh thiếu nhi Việt Nam – Chi bộ Văn phòng. Dữ liệu đồng bộ qua Supabase / IndexedDB.'
+    };
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'chi-thi', name: 'Chỉ thị, Nghị quyết' },
+      { id: 'quy-dinh-quyet-dinh', name: 'Quy định, Quyết định' },
+      { id: 'chuong-trinh', name: 'Chương trình hành động, Kế hoạch' },
+      { id: 'thoi-gian', name: 'Thời gian triển khai' }
+    ];
+
+    let CATEGORIES = DEFAULT_CATEGORIES.map(c => ({ ...c }));
+
+    const SAMPLE_DOCS = [
+      {
+        code: '01-NQ/CB',
+        title: 'Nghị quyết về phương hướng, nhiệm vụ công tác năm 2026 của Chi bộ Văn phòng',
+        category: 'chi-thi',
+        date: '2026-01-12',
+        fileName: '01-NQ-CB-2026.pdf',
+        fileType: 'application/pdf',
+        fileData: null
+      },
+      {
+        code: '03-CT/ĐU',
+        title: 'Chỉ thị tăng cường kỷ luật, kỷ cương hành chính và trách nhiệm nêu gương',
+        category: 'chi-thi',
+        date: '2026-02-08',
+        fileName: '03-CT-DU.pdf',
+        fileType: 'application/pdf',
+        fileData: null
+      },
+      {
+        code: '05-QĐ/CB',
+        title: 'Quy định về chế độ sinh hoạt định kỳ và quản lý hồ sơ đảng viên tại Chi bộ',
+        category: 'quy-dinh-quyet-dinh',
+        date: '2026-03-15',
+        fileName: 'Quy-dinh-sinh-hoat-CB.docx',
+        fileType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        fileData: null
+      },
+      {
+        code: '08-QĐ/CB',
+        title: 'Quy định sử dụng và bảo quản tài sản, trang thiết bị văn phòng',
+        category: 'quy-dinh-quyet-dinh',
+        date: '2026-04-20',
+        fileName: 'Quy-dinh-tai-san.xlsx',
+        fileType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        fileData: null
+      },
+      {
+        code: '12-QĐ/ĐU',
+        title: 'Quyết định thành lập tổ công tác chuyển đổi số và chuẩn hóa văn bản điện tử',
+        category: 'quy-dinh-quyet-dinh',
+        date: '2026-05-10',
+        fileName: '12-QD-DU-CDS.pdf',
+        fileType: 'application/pdf',
+        fileData: null
+      },
+      {
+        code: '19-QĐ/CB',
+        title: 'Quyết định phân công nhiệm vụ đảng viên phụ trách các mảng công tác quý III',
+        category: 'quy-dinh-quyet-dinh',
+        date: '2026-07-03',
+        fileName: 'Phan-cong-nhiem-vu-Q3.docx',
+        fileType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        fileData: null
+      },
+      {
+        code: '02-CTr/CB',
+        title: 'Chương trình hành động thực hiện Nghị quyết Đại hội Đảng bộ Trung tâm nhiệm kỳ mới',
+        category: 'chuong-trinh',
+        date: '2026-09-18',
+        fileName: 'CTr-hanh-dong-2026.pdf',
+        fileType: 'application/pdf',
+        fileData: null
+      },
+      {
+        code: '04-CTr/CB',
+        title: 'Chương trình hành động nâng cao chất lượng công tác kiểm tra, giám sát cuối năm',
+        category: 'chuong-trinh',
+        date: '2026-11-25',
+        fileName: 'CTr-kiem-tra-giam-sat.png',
+        fileType: 'image/png',
+        fileData: null
+      }
+    ];
+
+    let db = null;
+    let documents = [];
+    let selectedBanner = 'all';
+    let statsMode = 'month';
+    let selectedMonth = null;
+    let selectedQuarter = null;
+    let selectedStatYear = null;
+    let isAdminLoggedIn = false;
+    let preparedCompressedFile = null;
+    let currentPreviewDocId = null;
+    let currentPreviewUrl = null;
+    let autoSaveTimer = null;
+
+    let readStats = {
+      total: 0,
+      byDate: {},
+      byMonth: {},
+      byDoc: {}
+    };
+
+    function isMobileDevice() {
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '')
+        || window.matchMedia('(max-width: 768px)').matches;
+    }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_DOCS)) {
+            database.createObjectStore(STORE_DOCS, { keyPath: 'id', autoIncrement: true });
+          }
+          if (!database.objectStoreNames.contains(STORE_SETTINGS)) {
+            database.createObjectStore(STORE_SETTINGS, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function idbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbGet(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbPut(storeName, val) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).put(val);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbDelete(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).delete(key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    /* ==================== TẦNG TRUY XUẤT DỮ LIỆU THỐNG NHẤT (SUPABASE / INDEXEDDB) ==================== */
+    async function dbGetAll(storeName) {
+      if (useSupabase && storeName === STORE_DOCS) {
+        const { data, error } = await supabaseClient
+          .from('documents')
+          .select('*')
+          .order('date', { ascending: false });
+        if (error) {
+          console.error('Supabase getAll documents error:', error);
+          return [];
+        }
+        return (data || []).map(mapDocFromSupabase);
+      }
+      return idbGetAll(storeName);
+    }
+
+    async function dbGet(storeName, key) {
+      if (useSupabase && storeName === STORE_SETTINGS) {
+        const { data, error } = await supabaseClient
+          .from('settings')
+          .select('key, value')
+          .eq('key', String(key))
+          .maybeSingle();
+        if (error) {
+          console.error('Supabase get setting error:', error);
+          return null;
+        }
+        return data || null;
+      }
+      if (useSupabase && storeName === STORE_DOCS) {
+        const { data, error } = await supabaseClient
+          .from('documents')
+          .select('*')
+          .eq('id', Number(key))
+          .maybeSingle();
+        if (error || !data) return null;
+        return mapDocFromSupabase(data);
+      }
+      return idbGet(storeName, key);
+    }
+
+    async function dbPut(storeName, val) {
+      if (useSupabase && storeName === STORE_SETTINGS) {
+        const { error } = await supabaseClient
+          .from('settings')
+          .upsert({ key: String(val.key), value: val.value });
+        if (error) console.error('Supabase upsert setting error:', error);
+        return val.key;
+      }
+      if (useSupabase && storeName === STORE_DOCS) {
+        const payload = {
+          code: val.code || '',
+          title: val.title || '',
+          category: val.category || 'chi-thi',
+          date: val.date || '',
+          file_name: val.fileName || '',
+          file_type: val.fileType || '',
+          file_path: val.filePath || '',
+          file_url: val.fileUrl || '',
+          is_compressed: Boolean(val.isCompressed),
+          original_size: Number(val.originalSize) || 0,
+          compressed_size: Number(val.compressedSize) || 0
+        };
+        if (val.id !== undefined && val.id !== null && val.id !== '') {
+          const { data, error } = await supabaseClient
+            .from('documents')
+            .update(payload)
+            .eq('id', Number(val.id))
+            .select()
+            .single();
+          if (error) throw error;
+          return data ? data.id : val.id;
+        } else {
+          const { data, error } = await supabaseClient
+            .from('documents')
+            .insert(payload)
+            .select()
+            .single();
+          if (error) throw error;
+          return data ? data.id : null;
+        }
+      }
+      return idbPut(storeName, val);
+    }
+
+    async function dbDelete(storeName, key) {
+      if (useSupabase && storeName === STORE_SETTINGS) {
+        await supabaseClient.from('settings').delete().eq('key', String(key));
+        return;
+      }
+      if (useSupabase && storeName === STORE_DOCS) {
+        const existing = await dbGet(STORE_DOCS, key);
+        if (existing && existing.filePath) {
+          await supabaseClient.storage.from(sbBucketName).remove([existing.filePath]);
+        }
+        await supabaseClient.from('documents').delete().eq('id', Number(key));
+        return;
+      }
+      return idbDelete(storeName, key);
+    }
+
+    function hasDocumentFile(doc) {
+      return Boolean(doc && (doc.fileData || doc.fileUrl || doc.filePath));
+    }
+    /* ==================== END DATA LAYER ==================== */
+
+    // Fallback hash function when crypto.subtle is unavailable (e.g. file:// or non-HTTPS WebView)
+    function fallbackHash(str) {
+      let h1 = 0xdeadbeef ^ str.length;
+      let h2 = 0x41c6ce57 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return 'fb_' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+    }
+
+    async function hashText(text) {
+      try {
+        if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
+          const enc = new TextEncoder().encode(text);
+          const buf = await window.crypto.subtle.digest('SHA-256', enc);
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (err) {
+        console.warn('crypto.subtle không khả dụng, sử dụng hàm băm dự phòng:', err);
+      }
+      return fallbackHash(text);
+    }
+
+    /* ==================== AUTO-SAVE HELPERS ==================== */
+    function getTimeNowStr() {
+      const now = new Date();
+      return now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function setAutoSaveStatus(state, text) {
+      const el = document.getElementById('autoSaveStatus');
+      if (!el) return;
+      if (!state) {
+        el.classList.add('hidden');
+        el.className = 'autosave-badge hidden';
+        return;
+      }
+      el.className = `autosave-badge ${state}`;
+      el.textContent = text;
+    }
+
+    function scheduleAutoSave() {
+      clearTimeout(autoSaveTimer);
+      const editId = document.getElementById('editDocId').value;
+      setAutoSaveStatus('saving', editId ? 'Đang tự động lưu...' : 'Đang lưu nháp...');
+      autoSaveTimer = setTimeout(() => {
+        performAutoSave();
+      }, 800);
+    }
+
+    async function performAutoSave() {
+      const editId = document.getElementById('editDocId').value;
+      const code = document.getElementById('docCode').value.trim();
+      const title = document.getElementById('docTitle').value.trim();
+      const category = document.getElementById('docCategory').value;
+      const date = document.getElementById('docDate').value;
+
+      if (editId) {
+        const existing = await dbGet(STORE_DOCS, Number(editId));
+        if (!existing) return;
+
+        let docObj = { ...existing, code, title, category, date };
+        if (preparedCompressedFile) {
+          if (useSupabase) {
+            const up = await uploadFileToSupabaseStorage(preparedCompressedFile.fileData, preparedCompressedFile.fileName);
+            docObj.filePath = up.filePath;
+            docObj.fileUrl = up.fileUrl;
+            docObj.fileData = null;
+          } else {
+            docObj.fileData = preparedCompressedFile.fileData;
+          }
+          docObj.fileName = preparedCompressedFile.fileName;
+          docObj.fileType = preparedCompressedFile.fileType;
+          docObj.isCompressed = preparedCompressedFile.isCompressed;
+          docObj.originalSize = preparedCompressedFile.originalSize;
+          docObj.compressedSize = preparedCompressedFile.compressedSize;
+          preparedCompressedFile = null;
+          document.getElementById('docFile').value = '';
+        }
+
+        await dbPut(STORE_DOCS, docObj);
+        document.getElementById('formModeTitle').textContent = `Chỉnh sửa văn bản: ${code || '(chưa có số hiệu)'}`;
+        await reloadDocuments();
+        setAutoSaveStatus('saved', `Đã tự động lưu lúc ${getTimeNowStr()}`);
+      } else {
+        if (!code && !title && !date) {
+          await idbDelete(STORE_SETTINGS, 'docFormDraft');
+          setAutoSaveStatus(null, '');
+          return;
+        }
+        await idbPut(STORE_SETTINGS, {
+          key: 'docFormDraft',
+          value: { code, title, category, date, updatedAt: getTimeNowStr() }
+        });
+        setAutoSaveStatus('draft', `Đã lưu nháp lúc ${getTimeNowStr()}`);
+      }
+    }
+
+    async function restoreFormDraft() {
+      const editId = document.getElementById('editDocId').value;
+      if (editId) return;
+      const saved = await idbGet(STORE_SETTINGS, 'docFormDraft');
+      if (saved && saved.value) {
+        const d = saved.value;
+        document.getElementById('docCategory').value = d.category || 'chi-thi';
+        document.getElementById('docCode').value = d.code || '';
+        document.getElementById('docDate').value = d.date || '';
+        document.getElementById('docTitle').value = d.title || '';
+        if (d.code || d.title || d.date) {
+          setAutoSaveStatus('draft', `Đã khôi phục bản nháp (${d.updatedAt || ''})`);
+        }
+      }
+    }
+
+    async function clearFormDraft() {
+      await idbDelete(STORE_SETTINGS, 'docFormDraft');
+    }
+    /* ==================== END AUTO-SAVE HELPERS ==================== */
+
+    /* ==================== READ STATS HELPERS ==================== */
+    function getTodayKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getMonthKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    async function loadReadStats() {
+      const saved = await dbGet(STORE_SETTINGS, 'readStats');
+      if (saved && saved.value) {
+        readStats = {
+          total: Number(saved.value.total) || 0,
+          byDate: { ...(saved.value.byDate || {}) },
+          byMonth: { ...(saved.value.byMonth || {}) },
+          byDoc: { ...(saved.value.byDoc || {}) }
+        };
+      } else {
+        readStats = { total: 0, byDate: {}, byMonth: {}, byDoc: {} };
+      }
+      renderReadStats();
+    }
+
+    async function recordReadEvent(doc) {
+      if (!doc || doc.id == null) return;
+
+      const todayKey = getTodayKey();
+      const monthKey = getMonthKey();
+      const docKey = String(doc.id);
+
+      readStats.total = (readStats.total || 0) + 1;
+      readStats.byDate[todayKey] = (readStats.byDate[todayKey] || 0) + 1;
+      readStats.byMonth[monthKey] = (readStats.byMonth[monthKey] || 0) + 1;
+
+      const prevDoc = readStats.byDoc[docKey] || {
+        id: doc.id,
+        code: doc.code || '',
+        title: doc.title || '',
+        count: 0
+      };
+      readStats.byDoc[docKey] = {
+        id: doc.id,
+        code: doc.code || prevDoc.code || '',
+        title: doc.title || prevDoc.title || '',
+        count: (Number(prevDoc.count) || 0) + 1
+      };
+
+      await dbPut(STORE_SETTINGS, { key: 'readStats', value: readStats });
+      renderReadStats();
+    }
+
+    function handleSearchInput() {
+      renderDocumentList();
+    }
+
+    function focusDocumentById(docId) {
+      const input = document.getElementById('searchInput');
+      const doc = documents.find(d => d.id === docId);
+      if (!doc) return;
+      input.value = doc.code || doc.title || '';
+      renderDocumentList();
+      previewFile(docId);
+    }
+
+    function renderReadStats() {
+      const todayKey = getTodayKey();
+      const monthKey = getMonthKey();
+      const total = readStats.total || 0;
+      const today = readStats.byDate[todayKey] || 0;
+      const month = readStats.byMonth[monthKey] || 0;
+
+      document.getElementById('statTotalReads').textContent = total;
+      document.getElementById('statTodayReads').textContent = today;
+      document.getElementById('statMonthReads').textContent = month;
+
+      const sortedDocs = Object.values(readStats.byDoc || {})
+        .filter(item => (Number(item.count) || 0) > 0)
+        .sort((a, b) => (b.count || 0) - (a.count || 0))
+        .slice(0, 5);
+
+      const topBar = document.getElementById('topReadDocsBar');
+      if (sortedDocs.length === 0) {
+        topBar.innerHTML = '<span>Chưa có lượt đọc tài liệu</span>';
+      } else {
+        topBar.innerHTML = '<span>Đọc nhiều:</span>' + sortedDocs.map(item => {
+          const liveDoc = documents.find(d => String(d.id) === String(item.id));
+          const label = item.code || (liveDoc && liveDoc.code) || `Tài liệu #${item.id}`;
+          return `<button type="button" class="keyword-chip" title="${escapeHtml(item.title || '')}" onclick="focusDocumentById(${Number(item.id)})">${escapeHtml(label)} (${item.count})</button>`;
+        }).join('');
+      }
+
+      renderAdminReadStats();
+    }
+
+    function renderAdminReadStats() {
+      const todayKey = getTodayKey();
+      const monthKey = getMonthKey();
+      const docEntries = Object.values(readStats.byDoc || {})
+        .filter(item => (Number(item.count) || 0) > 0)
+        .sort((a, b) => (b.count || 0) - (a.count || 0));
+      const dayEntries = Object.entries(readStats.byDate || {})
+        .sort((a, b) => b[0].localeCompare(a[0]));
+
+      document.getElementById('adminKpiTotal').textContent = readStats.total || 0;
+      document.getElementById('adminKpiToday').textContent = readStats.byDate[todayKey] || 0;
+      document.getElementById('adminKpiMonth').textContent = readStats.byMonth[monthKey] || 0;
+      document.getElementById('adminKpiDocs').textContent = docEntries.length;
+
+      const docBody = document.getElementById('adminDocReadStatsBody');
+      if (docEntries.length === 0) {
+        docBody.innerHTML = `<tr><td colspan="4" class="empty-state">Chưa có dữ liệu lượt đọc tài liệu.</td></tr>`;
+      } else {
+        docBody.innerHTML = docEntries.map((item, idx) => {
+          const liveDoc = documents.find(d => String(d.id) === String(item.id));
+          const code = (liveDoc && liveDoc.code) || item.code || '—';
+          const title = (liveDoc && liveDoc.title) || item.title || `Tài liệu #${item.id}`;
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><strong>${escapeHtml(code)}</strong></td>
+              <td>${escapeHtml(title)}</td>
+              <td style="text-align:right;"><strong>${item.count}</strong></td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const dayBody = document.getElementById('adminDailyReadStatsBody');
+      if (dayEntries.length === 0) {
+        dayBody.innerHTML = `<tr><td colspan="3" class="empty-state">Chưa có dữ liệu theo ngày.</td></tr>`;
+      } else {
+        dayBody.innerHTML = dayEntries.map(([day, count], idx) => `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${formatDateVN(day)}</td>
+            <td style="text-align:right;"><strong>${count}</strong></td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    async function resetReadStats() {
+      if (!confirm('Bạn có chắc chắn muốn đặt lại toàn bộ thống kê số lượt đọc tài liệu?')) return;
+      readStats = { total: 0, byDate: {}, byMonth: {}, byDoc: {} };
+      await dbPut(STORE_SETTINGS, { key: 'readStats', value: readStats });
+      renderReadStats();
+      showToast('Đã đặt lại thống kê số lượt đọc tài liệu.');
+    }
+    /* ==================== END READ STATS HELPERS ==================== */
+
+    /* ==================== COMPRESSION HELPERS ==================== */
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return (bytes / Math.pow(k, i)).toFixed(i === 0 ? 0 : 1) + ' ' + sizes[i];
+    }
+
+    function compressImageFile(file, maxDim = 1600, quality = 0.65) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const tryType = 'image/webp';
+          canvas.toBlob((blob) => {
+            if (blob && blob.size < file.size) {
+              resolve({ blob, mimeType: blob.type || tryType, extChanged: true });
+            } else {
+              canvas.toBlob((jpgBlob) => {
+                if (jpgBlob && jpgBlob.size < file.size) {
+                  resolve({ blob: jpgBlob, mimeType: 'image/jpeg', extChanged: true });
+                } else {
+                  resolve({ blob: file, mimeType: file.type, extChanged: false });
+                }
+              }, 'image/jpeg', quality);
+            }
+          }, tryType, quality);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve({ blob: file, mimeType: file.type, extChanged: false });
+        };
+        img.src = url;
+      });
+    }
+
+    async function gzipCompressBlob(blob) {
+      if (typeof CompressionStream === 'undefined') {
+        return null;
+      }
+      const stream = blob.stream().pipeThrough(new CompressionStream('gzip'));
+      const response = new Response(stream);
+      return await response.blob();
+    }
+
+    async function gzipDecompressBlob(compressedBlob, originalType) {
+      if (typeof DecompressionStream === 'undefined') {
+        return compressedBlob;
+      }
+      const stream = compressedBlob.stream().pipeThrough(new DecompressionStream('gzip'));
+      const response = new Response(stream);
+      const raw = await response.blob();
+      return new Blob([raw], { type: originalType || 'application/octet-stream' });
+    }
+
+    async function compressFileOptimal(file) {
+      const originalSize = file.size;
+      let bestBlob = file;
+      let bestType = file.type || '';
+      let isGzipped = false;
+
+      if (file.type === 'image/jpeg' || file.type === 'image/png') {
+        const imgRes = await compressImageFile(file, 1600, 0.65);
+        if (imgRes.blob.size < bestBlob.size) {
+          bestBlob = imgRes.blob;
+          bestType = imgRes.mimeType;
+        }
+      }
+
+      try {
+        const gzBlob = await gzipCompressBlob(bestBlob);
+        if (gzBlob && gzBlob.size < bestBlob.size) {
+          bestBlob = gzBlob;
+          isGzipped = true;
+        }
+      } catch (err) {
+        console.warn('Không thể nén gzip:', err);
+      }
+
+      const compressedSize = bestBlob.size;
+      const savedPercent = originalSize > 0
+        ? Math.max(0, Math.round(((originalSize - compressedSize) / originalSize) * 100))
+        : 0;
+
+      return {
+        fileName: file.name,
+        fileType: bestType,
+        fileData: bestBlob,
+        isCompressed: isGzipped,
+        originalSize,
+        compressedSize,
+        savedPercent
+      };
+    }
+
+    async function previewCompressionInfo() {
+      const fileInput = document.getElementById('docFile');
+      const statusEl = document.getElementById('compressStatus');
+      const file = fileInput.files[0];
+      preparedCompressedFile = null;
+
+      if (!file) {
+        statusEl.classList.add('hidden');
+        return;
+      }
+
+      const allowed = ['pdf','doc','docx','xls','xlsx','gif','jpg','jpeg','png'];
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (!allowed.includes(ext)) {
+        statusEl.classList.add('hidden');
+        showToast('Định dạng file không được hỗ trợ!');
+        return;
+      }
+
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = 'Đang nén tệp để tối ưu dung lượng...';
+
+      const result = await compressFileOptimal(file);
+      preparedCompressedFile = result;
+
+      if (result.compressedSize < result.originalSize) {
+        statusEl.textContent = `Đã nén tối ưu: ${formatBytes(result.originalSize)} → ${formatBytes(result.compressedSize)} (giảm ${result.savedPercent}%)`;
+      } else {
+        statusEl.textContent = `Tệp đã ở mức dung lượng tối thiểu: ${formatBytes(result.originalSize)}`;
+      }
+
+      if (document.getElementById('editDocId').value) {
+        scheduleAutoSave();
+      }
+    }
+
+    async function getUsableFileBlob(doc) {
+      if (!doc) return null;
+      let rawBlob = doc.fileData;
+      if (!rawBlob && doc.fileUrl) {
+        const res = await fetch(doc.fileUrl);
+        rawBlob = await res.blob();
+      } else if (!rawBlob && doc.filePath && useSupabase) {
+        const { data, error } = await supabaseClient.storage.from(sbBucketName).download(doc.filePath);
+        if (error) throw error;
+        rawBlob = data;
+      }
+      if (!rawBlob) return null;
+      if (doc.isCompressed) {
+        return await gzipDecompressBlob(rawBlob, doc.fileType);
+      }
+      return rawBlob;
+    }
+    /* ==================== END COMPRESSION HELPERS ==================== */
+
+    /* ==================== SITE TITLES & FOOTNOTE MANAGEMENT ==================== */
+    function populateSiteInfoInputs(info) {
+      const inp2 = document.getElementById('siteTitleLine2Input');
+      const inp3 = document.getElementById('siteTitleLine3Input');
+      const inpF = document.getElementById('siteFootnoteInput');
+      if (inp2) inp2.value = info.line2;
+      if (inp3) inp3.value = info.line3;
+      if (inpF) inpF.value = info.footnote;
+    }
+
+    async function loadSiteInfo() {
+      const saved = await dbGet(STORE_SETTINGS, 'customSiteInfo');
+      const val = (saved && saved.value) ? saved.value : {};
+      const info = {
+        line2: (typeof val.line2 === 'string' && val.line2.trim()) ? val.line2.trim() : DEFAULT_SITE_INFO.line2,
+        line3: (typeof val.line3 === 'string' && val.line3.trim()) ? val.line3.trim() : DEFAULT_SITE_INFO.line3,
+        footnote: (typeof val.footnote === 'string' && val.footnote.trim()) ? val.footnote.trim() : DEFAULT_SITE_INFO.footnote
+      };
+      const el2 = document.getElementById('headerTitleLine2');
+      const el3 = document.getElementById('headerTitleLine3');
+      const elF = document.getElementById('siteFooter');
+      if (el2) el2.textContent = info.line2;
+      if (el3) el3.textContent = info.line3;
+      if (elF) elF.textContent = info.footnote;
+      populateSiteInfoInputs(info);
+    }
+
+    async function saveSiteInfo(e) {
+      e.preventDefault();
+      const line2 = document.getElementById('siteTitleLine2Input').value.trim() || DEFAULT_SITE_INFO.line2;
+      const line3 = document.getElementById('siteTitleLine3Input').value.trim() || DEFAULT_SITE_INFO.line3;
+      const footnote = document.getElementById('siteFootnoteInput').value.trim() || DEFAULT_SITE_INFO.footnote;
+      await dbPut(STORE_SETTINGS, { key: 'customSiteInfo', value: { line2, line3, footnote } });
+      await loadSiteInfo();
+      showToast('Đã cập nhật tiêu đề trang web và ghi chú!');
+    }
+
+    async function resetSiteInfo() {
+      if (!confirm('Bạn có chắc chắn muốn khôi phục tiêu đề trang web và ghi chú về mặc định?')) return;
+      await dbDelete(STORE_SETTINGS, 'customSiteInfo');
+      await loadSiteInfo();
+      showToast('Đã khôi phục tiêu đề trang web và ghi chú mặc định.');
+    }
+    /* ==================== END SITE TITLES & FOOTNOTE MANAGEMENT ==================== */
+
+    /* ==================== BANNER TITLES MANAGEMENT ==================== */
+    function applyBannerTitlesToSelect() {
+      const select = document.getElementById('docCategory');
+      if (!select) return;
+      Array.from(select.options).forEach(opt => {
+        const found = CATEGORIES.find(c => c.id === opt.value);
+        if (found) opt.textContent = found.name;
+      });
+    }
+
+    function populateBannerTitleInputs() {
+      CATEGORIES.forEach(cat => {
+        const inp = document.getElementById(`bannerName-${cat.id}`);
+        if (inp) inp.value = cat.name;
+      });
+    }
+
+    async function loadBannerTitles() {
+      const saved = await dbGet(STORE_SETTINGS, 'customBannerTitles');
+      CATEGORIES = DEFAULT_CATEGORIES.map(c => {
+        const customName = saved && saved.value && typeof saved.value[c.id] === 'string'
+          ? saved.value[c.id].trim()
+          : '';
+        return { id: c.id, name: customName || c.name };
+      });
+      applyBannerTitlesToSelect();
+      populateBannerTitleInputs();
+    }
+
+    async function saveBannerTitles(e) {
+      e.preventDefault();
+      const map = {};
+      for (const cat of DEFAULT_CATEGORIES) {
+        const inp = document.getElementById(`bannerName-${cat.id}`);
+        const val = inp ? inp.value.trim() : '';
+        map[cat.id] = val || cat.name;
+      }
+      await dbPut(STORE_SETTINGS, { key: 'customBannerTitles', value: map });
+      await loadBannerTitles();
+      renderAll();
+      renderAdminDocTable();
+      showToast('Đã cập nhật tiêu đề các banner!');
+    }
+
+    async function resetBannerTitles() {
+      if (!confirm('Bạn có chắc chắn muốn khôi phục tiêu đề các banner về mặc định?')) return;
+      await dbDelete(STORE_SETTINGS, 'customBannerTitles');
+      await loadBannerTitles();
+      renderAll();
+      renderAdminDocTable();
+      showToast('Đã khôi phục tiêu đề banner mặc định.');
+    }
+    /* ==================== END BANNER TITLES MANAGEMENT ==================== */
+
+    function getAllAvailableYears() {
+      const docYears = documents.map(d => (d.date || '').slice(0, 4)).filter(Boolean);
+      return [...new Set([...PRESET_YEARS, ...docYears])].sort();
+    }
+
+    async function init() {
+      try {
+        db = await openDB();
+        await initSupabaseClient();
+
+        const pwSetting = await dbGet(STORE_SETTINGS, 'adminPasswordHash');
+        if (!pwSetting) {
+          const defaultHash = await hashText('admin123');
+          await dbPut(STORE_SETTINGS, { key: 'adminPasswordHash', value: defaultHash });
+        }
+
+        if (!useSupabase) {
+          const existingDocs = await idbGetAll(STORE_DOCS);
+          if (existingDocs.length === 0) {
+            for (const item of SAMPLE_DOCS) {
+              await idbPut(STORE_DOCS, item);
+            }
+          } else {
+            for (const doc of existingDocs) {
+              if (doc.category === 'quy-dinh' || doc.category === 'quyet-dinh') {
+                doc.category = 'quy-dinh-quyet-dinh';
+                await idbPut(STORE_DOCS, doc);
+              }
+            }
+          }
+        }
+
+        await loadSiteInfo();
+        await loadBannerTitles();
+        await loadLogo();
+        await loadReadStats();
+        await reloadDocuments();
+      } catch (err) {
+        console.error('Lỗi khởi tạo:', err);
+        showToast('Có lỗi khi khởi tạo dữ liệu. Vui lòng kiểm tra kết nối hoặc bộ nhớ trình duyệt.');
+      }
+    }
+
+    async function reloadDocuments() {
+      documents = await dbGetAll(STORE_DOCS);
+      documents.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      populateYearFilter();
+      renderAll();
+      renderAdminDocTable();
+      renderReadStats();
+    }
+
+    function populateYearFilter() {
+      const select = document.getElementById('yearFilter');
+      const current = select.value;
+      const years = getAllAvailableYears();
+      select.innerHTML = '<option value="all">Tất cả năm</option>' +
+        years.map(y => `<option value="${y}">Năm ${y}</option>`).join('');
+      if (years.includes(current)) select.value = current;
+    }
+
+    function getFilteredByYear() {
+      const y = document.getElementById('yearFilter').value;
+      if (y === 'all') return documents;
+      return documents.filter(d => (d.date || '').startsWith(y));
+    }
+
+    function renderAll() {
+      renderBanners();
+      renderStatsPanel();
+      renderDocumentList();
+    }
+
+    function renderBanners() {
+      const docs = getFilteredByYear();
+      const grid = document.getElementById('bannerGrid');
+      grid.innerHTML = CATEGORIES.map(cat => {
+        const count = cat.id === 'thoi-gian'
+          ? docs.length
+          : docs.filter(d => d.category === cat.id).length;
+        const isActive = selectedBanner === cat.id;
+        return `
+          <div class="banner-card ${isActive ? 'active' : ''}" onclick="selectBanner('${cat.id}')">
+            <div class="banner-title">${escapeHtml(cat.name)}</div>
+            <div class="banner-count">
+              <span class="badge">${count}</span>
+              <span>${cat.id === 'thoi-gian' ? 'văn bản (Tháng / Quý / Năm)' : 'văn bản đã cập nhật'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchStatsMode(mode) {
+      statsMode = mode;
+      selectedMonth = null;
+      selectedQuarter = null;
+      selectedStatYear = null;
+      document.getElementById('statsTabMonth').classList.toggle('active', mode === 'month');
+      document.getElementById('statsTabQuarter').classList.toggle('active', mode === 'quarter');
+      document.getElementById('statsTabYear').classList.toggle('active', mode === 'year');
+      renderStatsPanel();
+      renderDocumentList();
+    }
+
+    function renderStatsPanel() {
+      const section = document.getElementById('monthsSection');
+      if (selectedBanner !== 'thoi-gian') {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+      const docs = getFilteredByYear();
+      const grid = document.getElementById('monthsGrid');
+
+      if (statsMode === 'month') {
+        grid.className = 'months-grid';
+        let html = '';
+        for (let m = 1; m <= 12; m++) {
+          const count = docs.filter(d => parseInt((d.date || '').split('-')[1], 10) === m).length;
+          html += `
+            <button class="month-btn ${selectedMonth === m ? 'active' : ''}" onclick="selectMonth(${m})">
+              <span class="m-name">Tháng ${m}</span>
+              <span class="m-count">${count} văn bản</span>
+            </button>
+          `;
+        }
+        grid.innerHTML = html;
+      } else if (statsMode === 'quarter') {
+        grid.className = 'quarters-grid';
+        const quarters = [
+          { q: 1, label: 'Quý I (T1 – T3)' },
+          { q: 2, label: 'Quý II (T4 – T6)' },
+          { q: 3, label: 'Quý III (T7 – T9)' },
+          { q: 4, label: 'Quý IV (T10 – T12)' }
+        ];
+        grid.innerHTML = quarters.map(item => {
+          const count = docs.filter(d => {
+            const m = parseInt((d.date || '').split('-')[1], 10);
+            return !isNaN(m) && Math.ceil(m / 3) === item.q;
+          }).length;
+          return `
+            <button class="month-btn ${selectedQuarter === item.q ? 'active' : ''}" onclick="selectQuarter(${item.q})">
+              <span class="m-name">${item.label}</span>
+              <span class="m-count">${count} văn bản</span>
+            </button>
+          `;
+        }).join('');
+      } else {
+        grid.className = 'years-grid';
+        const years = getAllAvailableYears();
+        grid.innerHTML = years.map(y => {
+          const count = documents.filter(d => (d.date || '').startsWith(y)).length;
+          return `
+            <button class="month-btn ${selectedStatYear === y ? 'active' : ''}" onclick="selectStatYear('${y}')">
+              <span class="m-name">Năm ${y}</span>
+              <span class="m-count">${count} văn bản</span>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    function getCategoryName(id) {
+      if (id === 'quy-dinh' || id === 'quyet-dinh') id = 'quy-dinh-quyet-dinh';
+      const found = CATEGORIES.find(c => c.id === id);
+      return found ? found.name : id;
+    }
+
+    function formatDateVN(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function renderDocumentList() {
+      let list = (selectedBanner === 'thoi-gian' && statsMode === 'year')
+        ? [...documents]
+        : getFilteredByYear();
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      if (selectedBanner !== 'all' && selectedBanner !== 'thoi-gian') {
+        list = list.filter(d => d.category === selectedBanner);
+      }
+      if (selectedBanner === 'thoi-gian') {
+        if (statsMode === 'month' && selectedMonth !== null) {
+          list = list.filter(d => parseInt((d.date || '').split('-')[1], 10) === selectedMonth);
+        } else if (statsMode === 'quarter' && selectedQuarter !== null) {
+          list = list.filter(d => {
+            const m = parseInt((d.date || '').split('-')[1], 10);
+            return !isNaN(m) && Math.ceil(m / 3) === selectedQuarter;
+          });
+        } else if (statsMode === 'year' && selectedStatYear !== null) {
+          list = list.filter(d => (d.date || '').startsWith(selectedStatYear));
+        }
+      }
+      if (q) {
+        list = list.filter(d =>
+          (d.code || '').toLowerCase().includes(q) ||
+          (d.title || '').toLowerCase().includes(q) ||
+          (d.fileName || '').toLowerCase().includes(q)
+        );
+      }
+
+      const titleEl = document.getElementById('listTitle');
+      const subEl = document.getElementById('listSubtitle');
+      if (selectedBanner === 'all') {
+        titleEl.textContent = 'Tất cả văn bản đã triển khai';
+        subEl.textContent = 'Chọn các banner phía trên để lọc theo chuyên mục hoặc thống kê theo tháng, quý, năm.';
+      } else if (selectedBanner === 'thoi-gian') {
+        if (statsMode === 'month') {
+          titleEl.textContent = selectedMonth ? `Văn bản triển khai trong Tháng ${selectedMonth}` : 'Thống kê văn bản theo Tháng (T1 – T12)';
+          subEl.textContent = selectedMonth ? `Đang hiển thị tài liệu ban hành/triển khai tháng ${selectedMonth}.` : 'Chọn một tháng ở bảng trên để xem chi tiết.';
+        } else if (statsMode === 'quarter') {
+          titleEl.textContent = selectedQuarter ? `Văn bản triển khai trong Quý ${selectedQuarter}` : 'Thống kê văn bản theo Quý (Q1 – Q4)';
+          subEl.textContent = selectedQuarter ? `Đang hiển thị tài liệu ban hành/triển khai quý ${selectedQuarter}.` : 'Chọn một quý ở bảng trên để xem chi tiết.';
+        } else {
+          titleEl.textContent = selectedStatYear ? `Văn bản triển khai trong Năm ${selectedStatYear}` : 'Thống kê văn bản theo Năm (2026 – 2030)';
+          subEl.textContent = selectedStatYear ? `Đang hiển thị tài liệu ban hành/triển khai năm ${selectedStatYear}.` : 'Chọn một năm ở bảng trên để xem chi tiết.';
+        }
+      } else {
+        titleEl.textContent = `Danh sách: ${getCategoryName(selectedBanner)}`;
+        subEl.textContent = 'Các văn bản đã được quản trị viên cập nhật.';
+      }
+
+      document.getElementById('listCountBadge').textContent = `${list.length} văn bản`;
+
+      const tbody = document.getElementById('docTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">Không tìm thấy văn bản phù hợp.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((doc, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${escapeHtml(doc.code)}</strong></td>
+          <td>${escapeHtml(doc.title)}</td>
+          <td><span class="badge badge-gold">${escapeHtml(getCategoryName(doc.category))}</span></td>
+          <td>${formatDateVN(doc.date)}</td>
+          <td>${escapeHtml(doc.fileName || 'Chưa đính kèm')}</td>
+          <td style="text-align:center; white-space:nowrap;">
+            ${hasDocumentFile(doc)
+              ? `<button class="btn btn-primary btn-sm" onclick="previewFile(${doc.id})">Xem trực tiếp</button>
+                 <button class="btn btn-secondary btn-sm" onclick="downloadFile(${doc.id})">Tải về</button>`
+              : `<span style="font-size:0.8rem; color:var(--muted);">Mẫu</span>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function selectBanner(id) {
+      if (selectedBanner === id && id !== 'thoi-gian') {
+        selectedBanner = 'all';
+      } else {
+        selectedBanner = id;
+        if (id !== 'thoi-gian') {
+          selectedMonth = null;
+          selectedQuarter = null;
+          selectedStatYear = null;
+        }
+      }
+      renderAll();
+    }
+
+    function selectMonth(m) {
+      selectedMonth = (selectedMonth === m) ? null : m;
+      renderStatsPanel();
+      renderDocumentList();
+    }
+
+    function selectQuarter(q) {
+      selectedQuarter = (selectedQuarter === q) ? null : q;
+      renderStatsPanel();
+      renderDocumentList();
+    }
+
+    function selectStatYear(y) {
+      selectedStatYear = (selectedStatYear === y) ? null : y;
+      renderStatsPanel();
+      renderDocumentList();
+    }
+
+    function clearTimePeriodFilter() {
+      selectedMonth = null;
+      selectedQuarter = null;
+      selectedStatYear = null;
+      renderStatsPanel();
+      renderDocumentList();
+    }
+
+    function resetFilters() {
+      selectedBanner = 'all';
+      selectedMonth = null;
+      selectedQuarter = null;
+      selectedStatYear = null;
+      document.getElementById('searchInput').value = '';
+      document.getElementById('yearFilter').value = 'all';
+      renderAll();
+    }
+
+    /* Navigation & Auth */
+    function showHomeView() {
+      document.getElementById('homeView').classList.remove('hidden');
+      document.getElementById('adminView').classList.add('hidden');
+      renderAll();
+      renderReadStats();
+    }
+
+    function openAdminOrLogin() {
+      if (isAdminLoggedIn) {
+        document.getElementById('homeView').classList.add('hidden');
+        document.getElementById('adminView').classList.remove('hidden');
+        renderAdminReadStats();
+        loadSiteInfo();
+        populateBannerTitleInputs();
+        restoreFormDraft();
+      } else {
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginError').classList.add('hidden');
+        openModal('loginModal');
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const input = document.getElementById('loginPassword').value;
+      const hash = await hashText(input);
+      const saved = await dbGet(STORE_SETTINGS, 'adminPasswordHash');
+      if (saved && saved.value === hash) {
+        isAdminLoggedIn = true;
+        closeModal('loginModal');
+        document.getElementById('homeView').classList.add('hidden');
+        document.getElementById('adminView').classList.remove('hidden');
+        renderAdminReadStats();
+        loadSiteInfo();
+        populateBannerTitleInputs();
+        restoreFormDraft();
+        showToast('Đăng nhập quản trị thành công!');
+      } else {
+        const err = document.getElementById('loginError');
+        err.textContent = 'Mật khẩu không chính xác. Vui lòng thử lại.';
+        err.classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminLoggedIn = false;
+      showHomeView();
+      showToast('Đã đăng xuất khỏi trang quản trị.');
+    }
+
+    function switchAdminTab(tabName, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ['docs', 'stats', 'site', 'banners', 'logo', 'supabase', 'password'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      if (tabName === 'stats') {
+        renderAdminReadStats();
+      } else if (tabName === 'site') {
+        loadSiteInfo();
+      } else if (tabName === 'banners') {
+        populateBannerTitleInputs();
+      }
+    }
+
+    /* CRUD Documents */
+    async function saveDocument(e) {
+      e.preventDefault();
+      clearTimeout(autoSaveTimer);
+      const editId = document.getElementById('editDocId').value;
+      const code = document.getElementById('docCode').value.trim();
+      const title = document.getElementById('docTitle').value.trim();
+      const category = document.getElementById('docCategory').value;
+      const date = document.getElementById('docDate').value;
+      const fileInput = document.getElementById('docFile');
+      const file = fileInput.files[0];
+
+      let docObj = {
+        code, title, category, date,
+        fileName: '', fileType: '', filePath: '', fileUrl: '',
+        fileData: null, isCompressed: false
+      };
+
+      if (editId) {
+        const existing = await dbGet(STORE_DOCS, Number(editId));
+        if (existing) {
+          docObj = { ...existing, code, title, category, date };
+        }
+      }
+
+      if (file) {
+        const allowed = ['pdf','doc','docx','xls','xlsx','gif','jpg','jpeg','png'];
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!allowed.includes(ext)) {
+          showToast('Định dạng file không được hỗ trợ!');
+          return;
+        }
+
+        const btnSave = document.getElementById('btnSaveDoc');
+        btnSave.disabled = true;
+        btnSave.textContent = useSupabase ? 'Đang nén & tải lên Supabase...' : 'Đang nén & lưu...';
+        try {
+          const compressed = (preparedCompressedFile && preparedCompressedFile.fileName === file.name)
+            ? preparedCompressedFile
+            : await compressFileOptimal(file);
+
+          if (useSupabase) {
+            const up = await uploadFileToSupabaseStorage(compressed.fileData, compressed.fileName);
+            docObj.filePath = up.filePath;
+            docObj.fileUrl = up.fileUrl;
+            docObj.fileData = null;
+          } else {
+            docObj.fileData = compressed.fileData;
+          }
+          docObj.fileName = compressed.fileName;
+          docObj.fileType = compressed.fileType;
+          docObj.isCompressed = compressed.isCompressed;
+          docObj.originalSize = compressed.originalSize;
+          docObj.compressedSize = compressed.compressedSize;
+        } catch (err) {
+          console.error('Lỗi tải tệp lên:', err);
+          showToast('Không thể tải tệp lên Supabase. Vui lòng kiểm tra bucket Storage.');
+          btnSave.disabled = false;
+          btnSave.textContent = 'Lưu văn bản';
+          return;
+        } finally {
+          btnSave.disabled = false;
+          btnSave.textContent = 'Lưu văn bản';
+        }
+      }
+
+      await dbPut(STORE_DOCS, docObj);
+      if (!editId) {
+        await clearFormDraft();
+      }
+      resetDocForm();
+      await reloadDocuments();
+      showToast(editId ? 'Đã cập nhật văn bản!' : (useSupabase ? 'Đã lưu văn bản lên Supabase!' : 'Đã nén & thêm mới văn bản!'));
+    }
+
+    function renderAdminDocTable() {
+      const tbody = document.getElementById('adminDocTableBody');
+      if (documents.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">Chưa có văn bản nào.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = documents.map((doc, idx) => {
+        const sizeLabel = doc.compressedSize
+          ? `<div style="font-size:0.75rem; color:var(--muted);">${formatBytes(doc.compressedSize)}${doc.originalSize && doc.compressedSize < doc.originalSize ? ` (giảm ${Math.round(((doc.originalSize - doc.compressedSize) / doc.originalSize) * 100)}%)` : ''}</div>`
+          : '';
+        return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${escapeHtml(doc.code)}</strong></td>
+          <td>${escapeHtml(doc.title)}</td>
+          <td>${escapeHtml(getCategoryName(doc.category))}</td>
+          <td>${formatDateVN(doc.date)}</td>
+          <td>${escapeHtml(doc.fileName || '—')}${sizeLabel}</td>
+          <td style="text-align:center; white-space:nowrap;">
+            ${hasDocumentFile(doc)
+              ? `<button class="btn btn-primary btn-sm" onclick="previewFile(${doc.id})" title="Xem trực tiếp">Xem</button>
+                 <button class="btn btn-secondary btn-sm" onclick="downloadFile(${doc.id})" title="Tải về">Tải</button>`
+              : ''}
+            <button class="btn btn-secondary btn-sm" onclick="editDocument(${doc.id})">Sửa</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteDocument(${doc.id})">Xóa</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function editDocument(id) {
+      const doc = await dbGet(STORE_DOCS, id);
+      if (!doc) return;
+      clearTimeout(autoSaveTimer);
+      preparedCompressedFile = null;
+      document.getElementById('compressStatus').classList.add('hidden');
+      document.getElementById('editDocId').value = doc.id;
+      document.getElementById('docCode').value = doc.code;
+      document.getElementById('docTitle').value = doc.title;
+      document.getElementById('docCategory').value = (doc.category === 'quy-dinh' || doc.category === 'quyet-dinh') ? 'quy-dinh-quyet-dinh' : doc.category;
+      document.getElementById('docDate').value = doc.date;
+      document.getElementById('docFile').value = '';
+      document.getElementById('formModeTitle').textContent = `Chỉnh sửa văn bản: ${doc.code}`;
+      setAutoSaveStatus('saved', 'Chế độ tự động lưu đang bật');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function deleteDocument(id) {
+      if (!confirm('Bạn có chắc chắn muốn xóa văn bản này?')) return;
+      await dbDelete(STORE_DOCS, id);
+      if (Number(document.getElementById('editDocId').value) === id) {
+        resetDocForm();
+      }
+      await reloadDocuments();
+      showToast('Đã xóa văn bản.');
+    }
+
+    function resetDocForm() {
+      clearTimeout(autoSaveTimer);
+      document.getElementById('docForm').reset();
+      document.getElementById('editDocId').value = '';
+      document.getElementById('formModeTitle').textContent = 'Thêm mới văn bản';
+      document.getElementById('compressStatus').classList.add('hidden');
+      preparedCompressedFile = null;
+      setAutoSaveStatus(null, '');
+      clearFormDraft();
+    }
+
+    /* File Preview & Download */
+    async function previewFile(id) {
+      const doc = await dbGet(STORE_DOCS, id);
+      if (!hasDocumentFile(doc)) return;
+      await recordReadEvent(doc);
+      if (currentPreviewUrl) {
+        URL.revokeObjectURL(currentPreviewUrl);
+        currentPreviewUrl = null;
+      }
+      currentPreviewDocId = doc.id;
+      const blob = await getUsableFileBlob(doc);
+      if (!blob) {
+        showToast('Không thể tải tệp đính kèm.');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      currentPreviewUrl = url;
+      const body = document.getElementById('previewBody');
+      document.getElementById('previewTitle').textContent = `${doc.code} - ${doc.fileName}`;
+
+      const isPdf = doc.fileType === 'application/pdf' || (doc.fileName || '').toLowerCase().endsWith('.pdf');
+      if ((doc.fileType || '').startsWith('image/')) {
+        body.innerHTML = `<img src="${url}" class="preview-img" alt="${escapeHtml(doc.fileName)}" />`;
+      } else if (isPdf) {
+        const noticeHtml = isMobileDevice()
+          ? `<div class="mobile-pdf-notice">
+               <span>Trên một số điện thoại, PDF có thể hiển thị hạn chế trong khung xem. Bạn có thể mở tab mới hoặc tải về:</span>
+               <div style="display:flex; gap:8px;">
+                 <a href="${url}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-decoration:none;">Mở tab mới</a>
+                 <button class="btn btn-secondary btn-sm" onclick="downloadFile(${doc.id})">Tải về</button>
+               </div>
+             </div>`
+          : '';
+        body.innerHTML = `${noticeHtml}<iframe src="${url}" class="preview-frame"></iframe>`;
+      } else {
+        body.innerHTML = `
+          <div class="empty-state">
+            <p style="margin-bottom:14px;">Trình duyệt không hỗ trợ xem trực tiếp định dạng <strong>${escapeHtml(doc.fileName)}</strong>.</p>
+            <button class="btn btn-primary" onclick="downloadFile(${doc.id})">Tải tệp xuống để xem</button>
+          </div>
+        `;
+      }
+      openModal('previewModal');
+    }
+
+    function closePreviewModal() {
+      closeModal('previewModal');
+      document.getElementById('previewBody').innerHTML = '';
+      if (currentPreviewUrl) {
+        URL.revokeObjectURL(currentPreviewUrl);
+        currentPreviewUrl = null;
+      }
+      currentPreviewDocId = null;
+    }
+
+    function downloadCurrentPreview() {
+      if (currentPreviewDocId !== null) {
+        downloadFile(currentPreviewDocId);
+      }
+    }
+
+    async function downloadFile(id) {
+      const doc = await dbGet(STORE_DOCS, id);
+      if (!hasDocumentFile(doc)) return;
+      await recordReadEvent(doc);
+      const blob = await getUsableFileBlob(doc);
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = doc.fileName || 'tai-lieu';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /* Logo Management */
+    async function loadLogo() {
+      const saved = await dbGet(STORE_SETTINGS, 'customLogo');
+      const headerBox = document.getElementById('headerLogoBox');
+      const adminBox = document.getElementById('adminLogoPreview');
+      if (saved && saved.value) {
+        const html = `<img src="${saved.value}" alt="Logo cờ Đảng" />`;
+        headerBox.innerHTML = html;
+        adminBox.innerHTML = html;
+      } else {
+        headerBox.innerHTML = `<span class="logo-placeholder">★</span>`;
+        adminBox.innerHTML = `<span class="logo-placeholder" style="font-size:36px;">★</span>`;
+      }
+    }
+
+    async function updateLogo() {
+      const input = document.getElementById('logoFileInput');
+      const file = input.files[0];
+      if (!file) {
+        showToast('Vui lòng chọn ảnh logo trước!');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        await dbPut(STORE_SETTINGS, { key: 'customLogo', value: reader.result });
+        await loadLogo();
+        input.value = '';
+        showToast('Đã tự động lưu & cập nhật logo!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function resetLogo() {
+      await dbDelete(STORE_SETTINGS, 'customLogo');
+      await loadLogo();
+      showToast('Đã khôi phục logo mặc định.');
+    }
+
+    /* Password Management */
+    async function changePassword(e) {
+      e.preventDefault();
+      const oldPw = document.getElementById('oldPassword').value;
+      const newPw = document.getElementById('newPassword').value;
+      const confirmPw = document.getElementById('confirmPassword').value;
+
+      const saved = await dbGet(STORE_SETTINGS, 'adminPasswordHash');
+      const oldHash = await hashText(oldPw);
+      if (!saved || saved.value !== oldHash) {
+        showToast('Mật khẩu hiện tại không đúng!');
+        return;
+      }
+      if (newPw !== confirmPw) {
+        showToast('Xác nhận mật khẩu mới không khớp!');
+        return;
+      }
+      const newHash = await hashText(newPw);
+      await dbPut(STORE_SETTINGS, { key: 'adminPasswordHash', value: newHash });
+      e.target.reset();
+      showToast('Đổi mật khẩu thành công!');
+    }
+
+    /* Helpers */
+    function togglePw(id, btn) {
+      const inp = document.getElementById(id);
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.textContent = '🙈';
+      } else {
+        inp.type = 'password';
+        btn.textContent = '👁';
+      }
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    init();
+  </script>
+</body>
+</html>
