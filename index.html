@@ -790,7 +790,6 @@
           <span class="metric-pill">Tổng lượt đọc: <strong id="statTotalReads">0</strong></span>
           <span class="metric-pill">Hôm nay: <strong id="statTodayReads">0</strong></span>
           <span class="metric-pill">Tháng này: <strong id="statMonthReads">0</strong></span>
-          <span class="db-status-badge local" id="dbStatusBadge">● Cục bộ (IndexedDB)</span>
         </div>
         <div class="keyword-chips" id="topReadDocsBar"></div>
       </div>
@@ -848,7 +847,8 @@
             <div class="card-title">Trang Quản trị Hệ thống</div>
             <div style="font-size: 0.86rem; color: var(--muted);">Cập nhật văn bản, tiêu đề trang web & ghi chú, tiêu đề banner, logo đơn vị, thống kê đọc tài liệu, kết nối Supabase và quản lý mật khẩu</div>
           </div>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="db-status-badge local" id="dbStatusBadge">● Cục bộ (IndexedDB)</span>
             <button class="btn btn-secondary btn-sm" onclick="showHomeView()">← Về trang tra cứu</button>
             <button class="btn btn-danger btn-sm" onclick="logoutAdmin()">Đăng xuất</button>
           </div>
